@@ -1,0 +1,18 @@
+[project]
+name = "presupuesto-base-cero"
+version = "0.1.0"
+description = "App de Presupuesto Base Cero Bimoneda (CRC / USD)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "flet==0.25.2",
+]
+
+[tool.flet]
+org = "com.jcsanchez.presupuesto"
+product = "Presupuesto Base Cero"
+company = "Familia Sanchez"
+copyright = "Copyright (C) 2026"
+
+[tool.flet.android]
+adaptive_icon_background = "#0F172A"
