@@ -2,10 +2,9 @@
 name = "presupuesto-base-cero"
 version = "0.1.0"
 description = "App de Presupuesto Base Cero Bimoneda (CRC / USD)"
-readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "flet==0.25.2",
+    "flet",
 ]
 
 [tool.flet]
