@@ -33,12 +33,12 @@ class BudgetDB:
         cur.execute("""
             CREATE TABLE IF NOT EXISTS transactions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tx_type TEXT NOT NULL, -- 'INCOME' o 'EXPENSE'
+                tx_type TEXT NOT NULL,
                 category_id INTEGER,
                 description TEXT NOT NULL,
                 amount REAL NOT NULL,
                 currency TEXT NOT NULL,
-                payment_method TEXT NOT NULL, -- 'Tarjeta Crédito', 'SINPE', 'Efectivo', 'Transferencia'
+                payment_method TEXT NOT NULL,
                 date TEXT NOT NULL,
                 FOREIGN KEY (category_id) REFERENCES categories(id)
             )
@@ -51,33 +51,26 @@ class BudgetDB:
         if cur.fetchone():
             return
 
-        # Tipo de cambio inicial del Excel
         cur.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('exchange_rate', '456.0')")
 
-        # Categorías precargadas desde el Excel de la familia
         initial_categories = [
-            # Hogar y Servicios
             ("1. Hogar y Servicios", "Agua", "CRC", 30000),
             ("1. Hogar y Servicios", "Luz", "CRC", 100000),
             ("1. Hogar y Servicios", "Internet Hogar", "CRC", 33000),
             ("1. Hogar y Servicios", "Empleada", "CRC", 200000),
-            # Hijos y Educación
             ("2. Hijos y Educación", "Mateo", "CRC", 171950),
             ("2. Hijos y Educación", "Marcelo", "CRC", 143309),
             ("2. Hijos y Educación", "Sofía", "CRC", 118140),
             ("2. Hijos y Educación", "Mariano", "CRC", 152000),
             ("2. Hijos y Educación", "Fut Marce", "CRC", 7000),
             ("2. Hijos y Educación", "Edu Extra", "CRC", 5000),
-            # Transporte y Vehículo
             ("3. Transporte y Vehículo", "Préstamo Carro", "USD", 300),
             ("3. Transporte y Vehículo", "Gasolina", "CRC", 80000),
             ("3. Transporte y Vehículo", "Seguro Vehículo", "CRC", 38000),
-            # Alimentación, Salud y Mascotas
             ("4. Alimentación y Salud", "Comida / Súper", "CRC", 500000),
             ("4. Alimentación y Salud", "Salidas / Ocio", "CRC", 150000),
             ("4. Alimentación y Salud", "Alimento Perros", "CRC", 45000),
             ("4. Alimentación y Salud", "Dentista", "CRC", 38000),
-            # Telefonía y Suscripciones
             ("5. Telefonía y Digital", "Celular Sai", "CRC", 38000),
             ("5. Telefonía y Digital", "Celular Jean", "CRC", 30000),
             ("5. Telefonía y Digital", "Internet RX", "CRC", 2600),
@@ -85,7 +78,6 @@ class BudgetDB:
             ("5. Telefonía y Digital", "Google (Fondo Anual)", "CRC", 2167),
             ("5. Telefonía y Digital", "YouTube Premium", "USD", 9.17),
             ("5. Telefonía y Digital", "Norton (Fondo Anual)", "USD", 5.42),
-            # Ahorro y Metas
             ("6. Ahorro y Metas", "Ahorro Familiar", "CRC", 60000),
             ("6. Ahorro y Metas", "Fondo Libre / Reparto", "CRC", 0),
         ]
@@ -97,17 +89,6 @@ class BudgetDB:
             )
 
         cur.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('seeded', '1')")
-        self.conn.commit()
-
-    def get_exchange_rate(self):
-        cur = self.conn.cursor()
-        cur.execute("SELECT value FROM settings WHERE key='exchange_rate'")
-        row = cur.fetchone()
-        return float(row[0]) if row else 456.0
-
-    def set_exchange_rate(self, rate: float):
-        cur = self.conn.cursor()
-        cur.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('exchange_rate', ?)", (str(rate),))
         self.conn.commit()
 
     def get_ready_to_assign(self, currency: str):
@@ -168,12 +149,6 @@ class BudgetDB:
         )
         self.conn.commit()
 
-    def delete_category(self, cat_id: int):
-        cur = self.conn.cursor()
-        cur.execute("DELETE FROM transactions WHERE category_id = ?", (cat_id,))
-        cur.execute("DELETE FROM categories WHERE id = ?", (cat_id,))
-        self.conn.commit()
-
     def get_recent_transactions(self, limit=30):
         cur = self.conn.cursor()
         cur.execute("""
@@ -197,11 +172,9 @@ class BudgetDB:
 
 
 def parse_bank_notification(text: str):
-    """Analiza texto pegado desde un SMS o correo bancario (BAC, BCR, BN, SINPE, etc.)."""
     clean = text.strip()
     currency = "USD" if ("$" in clean or "USD" in clean.upper() or "DOLARES" in clean.upper()) else "CRC"
 
-    # Detectar método de pago
     upper = clean.upper()
     if "SINPE" in upper:
         method = "SINPE"
@@ -210,16 +183,13 @@ def parse_bank_notification(text: str):
     else:
         method = "Efectivo"
 
-    # Buscar montos como 15,000.00 o 15000 o 25.50
     matches = re.findall(r'(?:CRC|USD|₡|\$)?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)', clean)
     amount = 0.0
     for m in matches:
         val = float(m.replace(",", ""))
-        # Ignorar números pequeños que suelen ser últimos 4 dígitos de tarjeta si hay montos mayores
         if val > amount:
             amount = val
 
-    # Intentar extraer comercio o motivo
     desc = "Movimiento bancario"
     comercio_match = re.search(r'(?:en|comercio|detalle|motivo)[:\s]+([A-Za-z0-9\s\.\-\_]{3,35})', clean, re.IGNORECASE)
     if comercio_match:
@@ -240,12 +210,9 @@ def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#0F172A"
     page.padding = 0
-    page.scroll = None
 
     db = BudgetDB()
     state = {"currency": "CRC", "tab": 0}
-
-    # Controles principales dinámicos
     content_area = ft.Column(expand=True, scroll=ft.ScrollMode.AUTO, spacing=12)
 
     def show_snack(msg: str, color="#10B981"):
@@ -253,7 +220,10 @@ def main(page: ft.Page):
         page.snack_bar.open = True
         page.update()
 
-    # --- DIÁLOGOS DE ACCIÓN ---
+    def close_dlg(dlg):
+        dlg.open = False
+        page.update()
+
     def open_income_dialog(e=None):
         desc_field = ft.TextField(label="Origen (ej. Quincena Jean, Pensión)", value="Salario Quincena")
         amt_field = ft.TextField(label="Monto", keyboard_type=ft.KeyboardType.NUMBER)
@@ -262,6 +232,13 @@ def main(page: ft.Page):
             value=state["currency"],
             options=[ft.dropdown.Option("CRC", "Colones (₡)"), ft.dropdown.Option("USD", "Dólares ($)")]
         )
+
+        def set_preset(d, a, c):
+            desc_field.value = d
+            amt_field.value = a
+            curr_dd.value = c
+            page.update()
+
         quick_btn_row = ft.Row(
             wrap=True,
             controls=[
@@ -271,12 +248,6 @@ def main(page: ft.Page):
                 ft.OutlinedButton("Pensión ($1,100)", on_click=lambda _: set_preset("Pensión", "1100", "USD")),
             ]
         )
-
-        def set_preset(d, a, c):
-            desc_field.value = d
-            amt_field.value = a
-            curr_dd.value = c
-            page.update()
 
         def save_inc(ev):
             try:
@@ -540,17 +511,11 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
-    def close_dlg(dlg):
-        dlg.open = False
-        page.update()
-
-    # --- VISTAS DE PESTAÑAS ---
     def build_budget_view():
         curr = state["currency"]
         ready = db.get_ready_to_assign(curr)
         cats = db.get_categories_summary(curr)
 
-        # Banner Base Cero
         if abs(ready) < 0.01:
             banner_color = "#065F46"
             status_text = "¡Presupuesto Base Cero cuadrado! (₡0 / $0 sin asignar)"
@@ -589,13 +554,12 @@ def main(page: ft.Page):
 
         items = [header_card]
 
-        # Agrupar categorías
         current_group = None
         for cat_id, grp, name, planned, assigned, spent in cats:
             if grp != current_group:
                 current_group = grp
                 items.append(
-                    ft.Padding(
+                    ft.Container(
                         padding=ft.padding.only(top=8, left=4),
                         content=ft.Text(grp, size=14, weight=ft.FontWeight.BOLD, color="#38BDF8")
                     )
@@ -717,7 +681,6 @@ def main(page: ft.Page):
             content_area.controls.extend(build_transactions_view())
         page.update()
 
-    # Botón flotante rápido para gastos (Manual o Pegar SMS)
     page.floating_action_button = ft.FloatingActionButton(
         icon=ft.Icons.ADD_CARD,
         bgcolor="#10B981",
