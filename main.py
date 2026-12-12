@@ -553,6 +553,23 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
+    def build_currency_toggle(curr: str):
+        return ft.Row(
+            spacing=6,
+            controls=[
+                primary_button(
+                    "₡ CRC",
+                    lambda _: switch_currency("CRC"),
+                    bgcolor="#0284C7" if curr == "CRC" else "#1E293B",
+                ),
+                primary_button(
+                    "$ USD",
+                    lambda _: switch_currency("USD"),
+                    bgcolor="#0284C7" if curr == "USD" else "#1E293B",
+                ),
+            ],
+        )
+
     def build_budget_view():
         curr = state["currency"]
         ready = db.get_ready_to_assign(curr)
@@ -575,14 +592,7 @@ def main(page: ft.Page):
             content=ft.Column([
                 ft.Row([
                     ft.Text("POR ASIGNAR (BASE CERO)", size=12, weight=ft.FontWeight.BOLD, color="#CBD5E1"),
-                    ft.SegmentedButton(
-                        selected={curr},
-                        on_change=lambda e: switch_currency(list(e.selection)[0]),
-                        segments=[
-                            ft.Segment(value="CRC", label=ft.Text("₡ CRC")),
-                            ft.Segment(value="USD", label=ft.Text("$ USD")),
-                        ]
-                    )
+                    build_currency_toggle(curr),
                 ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 ft.Text(fmt_money(ready, curr), size=30, weight=ft.FontWeight.BOLD, color="white"),
                 ft.Text(status_text, size=12, color="#E2E8F0"),
