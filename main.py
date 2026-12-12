@@ -1,9 +1,17 @@
 import flet as ft
 import sqlite3
 import re
+import os
 from datetime import datetime
 
-DB_NAME = "presupuesto_base_cero.db"
+
+def get_db_path() -> str:
+    storage_dir = os.environ.get("FLET_APP_STORAGE_DATA") or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(storage_dir, exist_ok=True)
+    return os.path.join(storage_dir, "presupuesto_base_cero.db")
+
+
+DB_NAME = get_db_path()
 
 
 class BudgetDB:
@@ -711,4 +719,8 @@ def main(page: ft.Page):
     refresh_ui()
 
 
-ft.app(target=main)
+if __name__ == "__main__":
+    if hasattr(ft, "run"):
+        ft.run(main)
+    else:
+        ft.app(target=main)
