@@ -1,0 +1,40 @@
+name: Compilar APK Android
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Configurar Java 17 (Requerido por Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Instalar Flet
+        run: |
+          python -m pip install --upgrade pip
+          pip install flet==0.25.2
+
+      - name: Compilar APK con Flet
+        run: |
+          flet build apk --verbose
+
+      - name: Subir APK generado para descarga
+        uses: actions/upload-artifact@v4
+        with:
+          name: presupuesto-base-cero-apk
+          path: build/apk/*.apk
