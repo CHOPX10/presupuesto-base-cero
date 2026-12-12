@@ -29,6 +29,21 @@ def dd_option(key: str, text: str | None = None):
     return ft.dropdown.Option(key, text or key)
 
 
+def primary_button(text: str, on_click, bgcolor: str = "#10B981", icon=None):
+    kwargs = {"on_click": on_click, "bgcolor": bgcolor, "color": "white"}
+    if icon is not None:
+        kwargs["icon"] = icon
+    if hasattr(ft, "Button"):
+        return ft.Button(text, **kwargs)
+    return ft.ElevatedButton(text, **kwargs)
+
+
+def secondary_button(text: str, on_click):
+    if hasattr(ft, "OutlinedButton"):
+        return ft.OutlinedButton(text, on_click=on_click)
+    return ft.Button(text, on_click=on_click)
+
+
 DB_NAME = get_db_path()
 
 
@@ -242,8 +257,9 @@ def main(page: ft.Page):
     content_area = ft.Column(expand=True, scroll=ft.ScrollMode.AUTO, spacing=12)
 
     def show_snack(msg: str, color="#10B981"):
-        page.snack_bar = ft.SnackBar(ft.Text(msg, color="white"), bgcolor=color)
-        page.snack_bar.open = True
+        snack = ft.SnackBar(ft.Text(msg, color="white"), bgcolor=color)
+        page.overlay.append(snack)
+        snack.open = True
         page.update()
 
     def close_dlg(dlg):
@@ -268,10 +284,10 @@ def main(page: ft.Page):
         quick_btn_row = ft.Row(
             wrap=True,
             controls=[
-                ft.OutlinedButton("Jean Q1 (₡550k)", on_click=lambda _: set_preset("Salario Jean Q1", "550000", "CRC")),
-                ft.OutlinedButton("Jean Q2 (₡350k)", on_click=lambda _: set_preset("Salario Jean Q2", "350000", "CRC")),
-                ft.OutlinedButton("Saire Q (₡550k)", on_click=lambda _: set_preset("Salario Saire", "550000", "CRC")),
-                ft.OutlinedButton("Pensión ($1,100)", on_click=lambda _: set_preset("Pensión", "1100", "USD")),
+                secondary_button("Jean Q1 (₡550k)", lambda _: set_preset("Salario Jean Q1", "550000", "CRC")),
+                secondary_button("Jean Q2 (₡350k)", lambda _: set_preset("Salario Jean Q2", "350000", "CRC")),
+                secondary_button("Saire Q (₡550k)", lambda _: set_preset("Salario Saire", "550000", "CRC")),
+                secondary_button("Pensión ($1,100)", lambda _: set_preset("Pensión", "1100", "USD")),
             ]
         )
 
@@ -291,8 +307,8 @@ def main(page: ft.Page):
             title=ft.Text("Registrar Entrada de Dinero"),
             content=ft.Column([quick_btn_row, desc_field, amt_field, curr_dd], tight=True, scroll=ft.ScrollMode.AUTO),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda _: close_dlg(dlg)),
-                ft.ElevatedButton("Guardar Ingreso", on_click=save_inc, bgcolor="#10B981", color="white"),
+                secondary_button("Cancelar", lambda _: close_dlg(dlg)),
+                primary_button("Guardar Ingreso", save_inc, bgcolor="#10B981"),
             ],
         )
         page.overlay.append(dlg)
@@ -363,8 +379,8 @@ def main(page: ft.Page):
             title=ft.Text("Registrar Gasto"),
             content=ft.Column([curr_dd, cat_dd, method_dd, amt_field, desc_field], tight=True, scroll=ft.ScrollMode.AUTO),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda _: close_dlg(dlg)),
-                ft.ElevatedButton("Registrar Gasto", on_click=save_exp, bgcolor="#EF4444", color="white"),
+                secondary_button("Cancelar", lambda _: close_dlg(dlg)),
+                primary_button("Registrar Gasto", save_exp, bgcolor="#EF4444"),
             ],
         )
         page.overlay.append(dlg)
@@ -395,8 +411,8 @@ def main(page: ft.Page):
                 paste_field
             ], tight=True),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda _: close_dlg(dlg)),
-                ft.ElevatedButton("Analizar y Continuar", on_click=process_paste, bgcolor="#3B82F6", color="white"),
+                secondary_button("Cancelar", lambda _: close_dlg(dlg)),
+                primary_button("Analizar y Continuar", process_paste, bgcolor="#3B82F6"),
             ],
         )
         page.overlay.append(dlg)
@@ -437,14 +453,14 @@ def main(page: ft.Page):
                 ft.Text(f"Por Asignar disponible: {fmt_money(ready, currency)}", color="#38BDF8", weight=ft.FontWeight.BOLD),
                 ft.Text(f"Meta sugerida Excel: {fmt_money(planned, currency)}", size=12, color="#94A3B8"),
                 ft.Row([
-                    ft.OutlinedButton("Usar Meta Excel", on_click=fill_planned),
-                    ft.OutlinedButton("Asignar Todo Disponible", on_click=fill_all_ready),
+                    secondary_button("Usar Meta Excel", fill_planned),
+                    secondary_button("Asignar Todo Disponible", fill_all_ready),
                 ], wrap=True),
                 amt_field
             ], tight=True),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda _: close_dlg(dlg)),
-                ft.ElevatedButton("Guardar", on_click=save_assign, bgcolor="#10B981", color="white"),
+                secondary_button("Cancelar", lambda _: close_dlg(dlg)),
+                primary_button("Guardar", save_assign, bgcolor="#10B981"),
             ],
         )
         page.overlay.append(dlg)
@@ -484,8 +500,8 @@ def main(page: ft.Page):
             title=ft.Text(f"Mover Dinero entre Sobres ({curr})"),
             content=ft.Column([from_dd, to_dd, amt_field], tight=True),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda _: close_dlg(dlg)),
-                ft.ElevatedButton("Mover Saldo", on_click=do_move, bgcolor="#6366F1", color="white"),
+                secondary_button("Cancelar", lambda _: close_dlg(dlg)),
+                primary_button("Mover Saldo", do_move, bgcolor="#6366F1"),
             ],
         )
         page.overlay.append(dlg)
@@ -529,8 +545,8 @@ def main(page: ft.Page):
             title=ft.Text("Nuevo Sobre / Categoría"),
             content=ft.Column([grp_dd, name_field, curr_dd, plan_field], tight=True),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda _: close_dlg(dlg)),
-                ft.ElevatedButton("Crear Sobre", on_click=save_cat, bgcolor="#10B981", color="white"),
+                secondary_button("Cancelar", lambda _: close_dlg(dlg)),
+                primary_button("Crear Sobre", save_cat, bgcolor="#10B981"),
             ],
         )
         page.overlay.append(dlg)
@@ -571,9 +587,9 @@ def main(page: ft.Page):
                 ft.Text(fmt_money(ready, curr), size=30, weight=ft.FontWeight.BOLD, color="white"),
                 ft.Text(status_text, size=12, color="#E2E8F0"),
                 ft.Row([
-                    ft.ElevatedButton("+ Ingreso", on_click=open_income_dialog, bgcolor="#10B981", color="white"),
-                    ft.ElevatedButton("Mover Sobres", on_click=open_move_money_dialog, bgcolor="#4F46E5", color="white"),
-                    ft.OutlinedButton("+ Sobre", on_click=open_new_category_dialog),
+                    primary_button("+ Ingreso", open_income_dialog, bgcolor="#10B981"),
+                    primary_button("Mover Sobres", open_move_money_dialog, bgcolor="#4F46E5"),
+                    secondary_button("+ Sobre", open_new_category_dialog),
                 ], wrap=True)
             ], spacing=8)
         )
@@ -659,8 +675,8 @@ def main(page: ft.Page):
             ft.Text(f"Gastos por Método de Pago ({curr})", size=16, weight=ft.FontWeight.BOLD, color="white"),
             summary_cards,
             ft.Row([
-                ft.ElevatedButton("Pegar SMS / Correo", icon=ft.Icons.CONTENT_PASTE, on_click=open_smart_paste_dialog, bgcolor="#3B82F6", color="white"),
-                ft.ElevatedButton("+ Gasto Manual", icon=ft.Icons.ADD, on_click=open_expense_dialog, bgcolor="#EF4444", color="white"),
+                primary_button("Pegar SMS / Correo", open_smart_paste_dialog, bgcolor="#3B82F6", icon=ft.Icons.CONTENT_PASTE),
+                primary_button("+ Gasto Manual", open_expense_dialog, bgcolor="#EF4444", icon=ft.Icons.ADD),
             ], wrap=True),
             ft.Text("Últimos Movimientos", size=15, weight=ft.FontWeight.BOLD, color="#CBD5E1"),
         ]
