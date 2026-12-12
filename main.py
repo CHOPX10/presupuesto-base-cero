@@ -11,6 +11,24 @@ def get_db_path() -> str:
     return os.path.join(storage_dir, "presupuesto_base_cero.db")
 
 
+def pad_symmetric(horizontal: float = 0, vertical: float = 0):
+    if hasattr(ft, "Padding") and hasattr(ft.Padding, "symmetric"):
+        return ft.Padding.symmetric(horizontal=horizontal, vertical=vertical)
+    return ft.padding.symmetric(horizontal=horizontal, vertical=vertical)
+
+
+def pad_only(left: float = 0, top: float = 0, right: float = 0, bottom: float = 0):
+    if hasattr(ft, "Padding") and hasattr(ft.Padding, "only"):
+        return ft.Padding.only(left=left, top=top, right=right, bottom=bottom)
+    return ft.padding.only(left=left, top=top, right=right, bottom=bottom)
+
+
+def dd_option(key: str, text: str | None = None):
+    if hasattr(ft, "DropdownOption"):
+        return ft.DropdownOption(key=key, text=text or key)
+    return ft.dropdown.Option(key, text or key)
+
+
 DB_NAME = get_db_path()
 
 
@@ -238,7 +256,7 @@ def main(page: ft.Page):
         curr_dd = ft.Dropdown(
             label="Moneda",
             value=state["currency"],
-            options=[ft.dropdown.Option("CRC", "Colones (₡)"), ft.dropdown.Option("USD", "Dólares ($)")]
+            options=[dd_option("CRC", "Colones (₡)"), dd_option("USD", "Dólares ($)")]
         )
 
         def set_preset(d, a, c):
@@ -291,18 +309,18 @@ def main(page: ft.Page):
         curr_dd = ft.Dropdown(
             label="Moneda",
             value=curr,
-            options=[ft.dropdown.Option("CRC", "Colones (₡)"), ft.dropdown.Option("USD", "Dólares ($)")],
+            options=[dd_option("CRC", "Colones (₡)"), dd_option("USD", "Dólares ($)")]
         )
         cat_dd = ft.Dropdown(
             label="Sobre / Categoría",
             value=str(cats[0][0]),
-            options=[ft.dropdown.Option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr)})") for c in cats]
+            options=[dd_option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr)})") for c in cats]
         )
 
         def on_curr_change(ev):
             new_cats = db.get_categories_summary(curr_dd.value)
             cat_dd.options = [
-                ft.dropdown.Option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr_dd.value)})")
+                dd_option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr_dd.value)})")
                 for c in new_cats
             ]
             cat_dd.value = str(new_cats[0][0]) if new_cats else None
@@ -314,9 +332,9 @@ def main(page: ft.Page):
             label="Método de Pago",
             value=prefill["method"] if prefill else "Tarjeta Crédito",
             options=[
-                ft.dropdown.Option("Tarjeta Crédito"),
-                ft.dropdown.Option("SINPE"),
-                ft.dropdown.Option("Efectivo"),
+                dd_option("Tarjeta Crédito"),
+                dd_option("SINPE"),
+                dd_option("Efectivo"),
             ]
         )
         amt_field = ft.TextField(
@@ -441,12 +459,12 @@ def main(page: ft.Page):
         from_dd = ft.Dropdown(
             label="Sacar dinero de:",
             value=str(cats[0][0]),
-            options=[ft.dropdown.Option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr)})") for c in cats]
+            options=[dd_option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr)})") for c in cats]
         )
         to_dd = ft.Dropdown(
             label="Mover dinero hacia:",
             value=str(cats[1][0]),
-            options=[ft.dropdown.Option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr)})") for c in cats]
+            options=[dd_option(str(c[0]), f"{c[2]} (Disp: {fmt_money(c[4]-c[5], curr)})") for c in cats]
         )
         amt_field = ft.TextField(label="Monto a trasladar", keyboard_type=ft.KeyboardType.NUMBER)
 
@@ -479,19 +497,19 @@ def main(page: ft.Page):
             label="Bloque",
             value="4. Alimentación y Salud",
             options=[
-                ft.dropdown.Option("1. Hogar y Servicios"),
-                ft.dropdown.Option("2. Hijos y Educación"),
-                ft.dropdown.Option("3. Transporte y Vehículo"),
-                ft.dropdown.Option("4. Alimentación y Salud"),
-                ft.dropdown.Option("5. Telefonía y Digital"),
-                ft.dropdown.Option("6. Ahorro y Metas"),
+                dd_option("1. Hogar y Servicios"),
+                dd_option("2. Hijos y Educación"),
+                dd_option("3. Transporte y Vehículo"),
+                dd_option("4. Alimentación y Salud"),
+                dd_option("5. Telefonía y Digital"),
+                dd_option("6. Ahorro y Metas"),
             ]
         )
         name_field = ft.TextField(label="Nombre del Sobre (ej. Veterinaria, Ropa)")
         curr_dd = ft.Dropdown(
             label="Moneda",
             value=state["currency"],
-            options=[ft.dropdown.Option("CRC", "Colones (₡)"), ft.dropdown.Option("USD", "Dólares ($)")]
+            options=[dd_option("CRC", "Colones (₡)"), dd_option("USD", "Dólares ($)")]
         )
         plan_field = ft.TextField(label="Presupuesto Mensual Sugerido", value="0", keyboard_type=ft.KeyboardType.NUMBER)
 
@@ -568,7 +586,7 @@ def main(page: ft.Page):
                 current_group = grp
                 items.append(
                     ft.Container(
-                        padding=ft.padding.only(top=8, left=4),
+                        padding=pad_only(top=8, left=4),
                         content=ft.Text(grp, size=14, weight=ft.FontWeight.BOLD, color="#38BDF8")
                     )
                 )
@@ -588,7 +606,7 @@ def main(page: ft.Page):
                         ft.Container(
                             bgcolor="#0F172A",
                             border_radius=8,
-                            padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                            padding=pad_symmetric(horizontal=8, vertical=4),
                             content=ft.Text(
                                 f"Disp: {fmt_money(available, curr)}",
                                 size=12,
@@ -710,7 +728,7 @@ def main(page: ft.Page):
         ft.SafeArea(
             expand=True,
             content=ft.Container(
-                padding=ft.padding.symmetric(horizontal=14, vertical=10),
+                padding=pad_symmetric(horizontal=14, vertical=10),
                 content=content_area
             )
         )
